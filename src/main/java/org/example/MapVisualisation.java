@@ -705,6 +705,7 @@ public final class MapVisualisation {
             this.filter = filter;
             setOpaque(true);
             setFocusable(true);
+            setMinimumSize(new Dimension(400, 300));
             installMapInteraction();
 
             // Weather animation timer (approx 60fps)

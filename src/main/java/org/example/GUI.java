@@ -106,14 +106,38 @@ public final class GUI {
         UiParts ui = new UiParts();
 
         ui.frame = buildFrame();
+
+        // Create map panel (center, resizable)
         ui.mapPanel = buildMapPanel();
-        ui.frame.add(ui.mapPanel, BorderLayout.CENTER);
 
+        // Create controls scroll pane (left panel)
         JScrollPane controlsScroll = buildControlsPanel(ui);
-        ui.frame.add(controlsScroll, BorderLayout.WEST);
 
+        // Create metrics panel (right panel)
         JPanel metricsPanel = buildMetricsPanel(ui);
-        ui.frame.add(metricsPanel, BorderLayout.EAST);
+
+        // Left split pane: Controls | Map
+        JSplitPane leftSplit = new JSplitPane(
+                JSplitPane.HORIZONTAL_SPLIT,
+                controlsScroll,
+                ui.mapPanel
+        );
+        leftSplit.setContinuousLayout(true);
+        leftSplit.setDividerLocation(460);
+        leftSplit.setOneTouchExpandable(true);
+
+        // Main split pane: [Controls|Map] | Metrics
+        JSplitPane mainSplit = new JSplitPane(
+                JSplitPane.HORIZONTAL_SPLIT,
+                leftSplit,
+                metricsPanel
+        );
+        mainSplit.setContinuousLayout(true);
+        mainSplit.setDividerLocation(-1); // Use proportional sizing
+        mainSplit.setResizeWeight(1.0);  // Give all extra space to the left component
+        mainSplit.setOneTouchExpandable(true);
+
+        ui.frame.add(mainSplit, BorderLayout.CENTER);
 
         // Status bar at bottom
         JPanel statusBar = buildStatusBar();
@@ -494,7 +518,7 @@ public final class GUI {
         controlsScroll.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8)); // Padding for scrollbar
         controlsScroll.getVerticalScrollBar().setUnitIncrement(16);
         controlsScroll.getViewport().setBackground(BG_PANEL);
-        controlsScroll.setPreferredSize(new Dimension(460, 0));
+        controlsScroll.setMinimumSize(new Dimension(300, 0));
 
         // Custom dark scrollbar
         controlsScroll.getVerticalScrollBar().setUI(new DarkScrollBarUI());
