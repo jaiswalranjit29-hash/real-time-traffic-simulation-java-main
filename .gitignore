@@ -1,0 +1,20 @@
+# Compiled class files
+target/
+
+# Log files
+*.log
+*.log.*
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
