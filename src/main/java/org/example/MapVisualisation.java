@@ -692,6 +692,12 @@ public final class MapVisualisation {
         private volatile String trackedVehicleId = null;
         private volatile boolean roadblockMode = false;
 
+        // Cached background textures (generated once per size)
+        private BufferedImage bgTextureNight = null;
+        private BufferedImage bgTextureDay = null;
+        private int lastBgWidth = -1;
+        private int lastBgHeight = -1;
+
         public void setRoadblockMode(boolean enabled) { this.roadblockMode = enabled; }
         public boolean isRoadblockMode() { return roadblockMode; }
         public void clearSelection() { trackedVehicleId = null; }
@@ -1080,28 +1086,49 @@ public final class MapVisualisation {
         private void drawBackground(Graphics2D g2) {
             int w = getWidth();
             int h = getHeight();
-            
-            if (IS_NIGHT_MODE) {
-                g2.setPaint(new GradientPaint(0, 0, new Color(0x050A10), w, h, new Color(0x020408)));
-            } else {
-                g2.setPaint(new GradientPaint(0, 0, new Color(0x1A2E1A), w, h, new Color(0x152415)));
-            }
-            g2.fillRect(0, 0, w, h);
 
-            // Grass texture noise
-            Random texRng = new Random(999);
-            for (int i = 0; i < 600; i++) {
-                int tx = texRng.nextInt(Math.max(1, w));
-                int ty = texRng.nextInt(Math.max(1, h));
-                if (IS_NIGHT_MODE) {
-                    int shade = 5 + texRng.nextInt(10);
-                    g2.setColor(new Color(shade, shade + 5, shade, 30));
-                } else {
-                    int shade = 25 + texRng.nextInt(20);
-                    g2.setColor(new Color(shade, shade + 15 + texRng.nextInt(10), shade, 30 + texRng.nextInt(25)));
+            // Cache background texture - regenerate only when size changes
+            if (w != lastBgWidth || h != lastBgHeight) {
+                lastBgWidth = w;
+                lastBgHeight = h;
+
+                // Create night texture
+                bgTextureNight = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+                Graphics2D ng2 = bgTextureNight.createGraphics();
+                ng2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                GradientPaint nightGrad = new GradientPaint(0, 0, new Color(0x050A10), w, h, new Color(0x020408));
+                ng2.setPaint(nightGrad);
+                ng2.fillRect(0, 0, w, h);
+                Random nightRng = new Random(999);
+                for (int i = 0; i < 600; i++) {
+                    int tx = nightRng.nextInt(Math.max(1, w));
+                    int ty = nightRng.nextInt(Math.max(1, h));
+                    int shade = 5 + nightRng.nextInt(10);
+                    ng2.setColor(new Color(shade, shade + 5, shade, 30));
+                    ng2.fillOval(tx, ty, 2 + nightRng.nextInt(3), 2 + nightRng.nextInt(3));
                 }
-                g2.fillOval(tx, ty, 2 + texRng.nextInt(3), 2 + texRng.nextInt(3));
+                ng2.dispose();
+
+                // Create day texture
+                bgTextureDay = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+                Graphics2D dg2 = bgTextureDay.createGraphics();
+                dg2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                GradientPaint dayGrad = new GradientPaint(0, 0, new Color(0x1A2E1A), w, h, new Color(0x152415));
+                dg2.setPaint(dayGrad);
+                dg2.fillRect(0, 0, w, h);
+                Random dayRng = new Random(999);
+                for (int i = 0; i < 600; i++) {
+                    int tx = dayRng.nextInt(Math.max(1, w));
+                    int ty = dayRng.nextInt(Math.max(1, h));
+                    int shade = 25 + dayRng.nextInt(20);
+                    dg2.setColor(new Color(shade, shade + 15 + dayRng.nextInt(10), shade, 30 + dayRng.nextInt(25)));
+                    dg2.fillOval(tx, ty, 2 + dayRng.nextInt(3), 2 + dayRng.nextInt(3));
+                }
+                dg2.dispose();
             }
+
+            // Draw cached background
+            g2.drawImage(IS_NIGHT_MODE ? bgTextureNight : bgTextureDay, 0, 0, null);
         }
 
         // Draw buildings with 3D isometric effect.
@@ -1767,8 +1794,7 @@ public final class MapVisualisation {
 
         public TrendChartPanel(int maxPoints) {
             this.maxPoints = Math.max(30, maxPoints);
-            setPreferredSize(new Dimension(320, 170));
-            setMinimumSize(new Dimension(320, 170));
+            setMinimumSize(new Dimension(280, 150));
             setOpaque(true);
             setBackground(new Color(0x0B1220));
         }
